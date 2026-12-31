@@ -2,6 +2,8 @@
 
 A [Dux Modular Shell (DMS)](https://duxlabs.dev/) composite plugin (`daemon` + `dankbar-widget` + `ipc`) that signs in to [Linear](https://linear.app/), displays live assigned ticket counts by status in DankBar, and provides an interactive popout to filter, open, and transition tickets.
 
+![Linear Tickets in DankBar](screenshot.png)
+
 ## Features
 
 - **Dual Authentication** (stored in your system keyring via `secret-tool`, with a `0600` fallback file at `~/.local/share/dms-linear/credentials.json` — never stored in `plugin_settings.json`):
