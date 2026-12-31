@@ -78,7 +78,7 @@ PluginSettings {
 
                 Column {
                     width: parent.width - Theme.iconSizeMedium - Theme.spacingS
-                    spacing: 2
+                    spacing: Theme.spacingXXS
 
                     StyledText {
                         text: root.authenticated

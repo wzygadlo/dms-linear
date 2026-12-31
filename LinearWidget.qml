@@ -92,11 +92,15 @@ PluginComponent {
     }
 
     onShouldHidePillChanged: updateVisibility()
+    onInteractionActiveChanged: {
+        if (interactionActive)
+            nowTick = Math.floor(Date.now() / 1000);
+    }
     Component.onCompleted: updateVisibility()
 
     Timer {
         interval: 30000
-        running: root.authenticated && root.lastSynced > 0
+        running: root.interactionActive && root.authenticated && root.lastSynced > 0
         repeat: true
         onTriggered: root.nowTick = Math.floor(Date.now() / 1000)
     }
@@ -290,12 +294,13 @@ PluginComponent {
                     name: root.loading ? "sync" : (root.errorText !== "" ? "warning" : "checklist")
                     size: root.iconSize
                     anchors.verticalCenter: parent.verticalCenter
+                    opacity: root.authenticated || root.errorText !== "" ? 1.0 : 0.65
                     color: {
                         if (root.errorText !== "")
                             return Theme.error;
                         if (!root.authenticated)
-                            return Theme.surfaceVariantText;
-                        return root.activeCount > 0 ? Theme.primary : Theme.widgetIconColor;
+                            return Theme.widgetIconColor;
+                        return root.activeCount > 0 ? (Theme.widgetActiveIconColor ?? Theme.primary) : Theme.widgetIconColor;
                     }
 
                     RotationAnimator on rotation {
@@ -316,7 +321,8 @@ PluginComponent {
                     visible: !root.authenticated && root.barMode !== "icon"
                     text: "Linear"
                     font.pixelSize: root.barLabelSize
-                    color: Theme.surfaceVariantText
+                    color: Theme.widgetTextColor
+                    opacity: 0.7
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -354,7 +360,8 @@ PluginComponent {
                     text: root.formatCount(root.barMode === "total" ? root.barTotalCount : 0)
                     font.pixelSize: root.barLabelSize
                     font.weight: root.barTotalCount > 0 ? Font.Bold : Font.Normal
-                    color: root.barTotalCount > 0 ? Theme.primary : Theme.surfaceVariantText
+                    color: root.barTotalCount > 0 ? (Theme.widgetActiveTextColor ?? Theme.primary) : Theme.widgetTextColor
+                    opacity: root.barTotalCount > 0 ? 1.0 : 0.65
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -379,12 +386,13 @@ PluginComponent {
                     name: root.loading ? "sync" : (root.errorText !== "" ? "warning" : "checklist")
                     size: root.iconSize
                     anchors.horizontalCenter: parent.horizontalCenter
+                    opacity: root.authenticated || root.errorText !== "" ? 1.0 : 0.65
                     color: {
                         if (root.errorText !== "")
                             return Theme.error;
                         if (!root.authenticated)
-                            return Theme.surfaceVariantText;
-                        return root.activeCount > 0 ? Theme.primary : Theme.widgetIconColor;
+                            return Theme.widgetIconColor;
+                        return root.activeCount > 0 ? (Theme.widgetActiveIconColor ?? Theme.primary) : Theme.widgetIconColor;
                     }
 
                     RotationAnimator on rotation {
@@ -405,7 +413,8 @@ PluginComponent {
                     text: root.formatCount(root.barTotalCount)
                     font.pixelSize: root.barLabelSize
                     font.weight: root.barTotalCount > 0 ? Font.Bold : Font.Normal
-                    color: root.barTotalCount > 0 ? Theme.primary : Theme.surfaceVariantText
+                    color: root.barTotalCount > 0 ? (Theme.widgetActiveTextColor ?? Theme.primary) : Theme.widgetTextColor
+                    opacity: root.barTotalCount > 0 ? 1.0 : 0.65
                     horizontalAlignment: Text.AlignHCenter
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
@@ -554,7 +563,7 @@ PluginComponent {
                         }
 
                         StyledText {
-                            width: Math.max(80, parent.width - Theme.iconSizeSmall - (retryBtn.visible ? retryBtn.implicitWidth + Theme.spacingS : 0) - Theme.spacingS)
+                            width: Math.max(Theme.listItemHeight * 2, parent.width - Theme.iconSizeSmall - (retryBtn.visible ? retryBtn.implicitWidth + Theme.spacingS : 0) - Theme.spacingS)
                             text: root.errorText
                             font.pixelSize: Theme.fontSizeSmall
                             color: Theme.surfaceText
@@ -648,7 +657,7 @@ PluginComponent {
 
                             StyledText {
                                 width: parent.width
-                                text: "Create a Personal API Key in Linear (Settings → Security & Access) and paste it below. Keys are saved in your system keyring, never in plugin_settings.json."
+                                text: "Create a Personal API Key in Linear (Settings → Account → Security & Access) and paste it below. Stored in your system keyring via secret-tool (or a 0600 file at ~/.local/share/dms-linear/credentials.json if no keyring is available) — never in plugin_settings.json."
                                 font.pixelSize: Theme.fontSizeSmall
                                 color: Theme.surfaceVariantText
                                 wrapMode: Text.WordWrap

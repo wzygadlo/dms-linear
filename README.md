@@ -29,7 +29,7 @@ A [Dux Modular Shell (DMS)](https://duxlabs.dev/) composite plugin (`daemon` + `
 
 - **DMS** `>= 2.0.0` (uses built-in `dms cl copy` for clipboard and `dms notify` for notifications)
 - **Python 3.9+** (standard library only, no pip packages required)
-- Optional: `secret-tool` (GNOME Keyring / Secret Service) for system keyring storage (falls back automatically to a `0600` file under `~/.local/share/dms-linear/`).
+- **`secret-tool`** (`libsecret`) for system keyring storage (falls back to a `0600` file at `~/.local/share/dms-linear/credentials.json` if no Secret Service keyring is available).
 
 ## Installation
 
