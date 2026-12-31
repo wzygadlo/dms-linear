@@ -1,0 +1,30 @@
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate manifest and syntax
+        run: |
+          python3 -m py_compile linear_helper.py
+          python3 linear_helper.py --check
+          python3 -c "import json; json.load(open('plugin.json'))"
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v

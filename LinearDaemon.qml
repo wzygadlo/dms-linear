@@ -141,6 +141,7 @@ Scope {
             const cmd = PluginService.getGlobalVar(root.effectivePluginId, "cmd", null);
             if (!cmd || !cmd.op)
                 return;
+            PluginService.setGlobalVar(root.effectivePluginId, "cmd", null);
             root.sendHelper(cmd);
         }
     }

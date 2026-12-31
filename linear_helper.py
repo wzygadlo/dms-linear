@@ -57,15 +57,6 @@ STATE_TYPE_ORDER = {
     "canceled": 5,
 }
 
-CATEGORY_META = {
-    "started": {"label": "In Progress", "shortLabel": "Active", "color": "#f2c94c"},
-    "unstarted": {"label": "Pending / Todo", "shortLabel": "Pending", "color": "#5e6ad2"},
-    "triage": {"label": "Triage", "shortLabel": "Triage", "color": "#f2994a"},
-    "backlog": {"label": "Backlog", "shortLabel": "Backlog", "color": "#94a3b8"},
-    "completed": {"label": "Done", "shortLabel": "Done", "color": "#26b5ce"},
-    "canceled": {"label": "Canceled", "shortLabel": "Canceled", "color": "#64748b"},
-}
-
 VIEWER_ISSUES_PAGE_1_QUERY = """
 query LinearAssignedIssues($cursor: String, $filter: IssueFilter) {
   organization {
@@ -439,7 +430,6 @@ def normalize_issue(node: dict[str, Any]) -> dict[str, Any]:
     labels_nodes = ((node.get("labels") or {}).get("nodes")) or []
 
     state_type = state.get("type") or "unstarted"
-    fallback_color = CATEGORY_META.get(state_type, {}).get("color", "#94a3b8")
 
     return {
         "id": node.get("id") or "",
@@ -456,7 +446,7 @@ def normalize_issue(node: dict[str, Any]) -> dict[str, Any]:
             "id": state.get("id") or "",
             "name": state.get("name") or "Unknown",
             "type": state_type,
-            "color": state.get("color") or fallback_color,
+            "color": state.get("color") or "",
             "position": float(state.get("position") or 0.0),
         },
         "team": {
@@ -487,7 +477,7 @@ def normalize_issue(node: dict[str, Any]) -> dict[str, Any]:
             {
                 "id": lbl.get("id") or "",
                 "name": lbl.get("name") or "",
-                "color": lbl.get("color") or "#94a3b8",
+                "color": lbl.get("color") or "",
             }
             for lbl in labels_nodes
             if lbl.get("name")
@@ -899,7 +889,7 @@ class LinearClient:
                                 "id": st.get("id") or "",
                                 "name": st.get("name") or "",
                                 "type": st.get("type") or "unstarted",
-                                "color": st.get("color") or CATEGORY_META.get(st.get("type") or "", {}).get("color", "#94a3b8"),
+                                "color": st.get("color") or "",
                                 "position": float(st.get("position") or 0.0),
                             }
                             for st in raw_states
@@ -1270,8 +1260,11 @@ class LinearDaemon:
 
             current_ids = {i["id"] for i in snap["issues"] if i.get("id")}
             newly_assigned: list[dict[str, str]] = []
-            if self._known_issue_ids is not None:
-                added_ids = current_ids - self._known_issue_ids
+            with self._state_lock:
+                prev_ids = self._known_issue_ids
+                self._known_issue_ids = current_ids
+            if prev_ids is not None:
+                added_ids = current_ids - prev_ids
                 for issue in snap["issues"]:
                     if issue.get("id") in added_ids and (issue.get("state") or {}).get("type") not in ("completed", "canceled"):
                         newly_assigned.append(
@@ -1282,7 +1275,6 @@ class LinearDaemon:
                                 "url": issue["url"],
                             }
                         )
-            self._known_issue_ids = current_ids
 
             _, refreshed_backend = self.store.load()
             with self._state_lock:
@@ -1460,7 +1452,10 @@ class LinearDaemon:
                                 continue
                         if old_val != new_val:
                             self.config[key] = new_val
-                            if key in ("includeBacklog", "includeCompleted", "includeCanceled", "sortMode"):
+                            if key in ("includeBacklog", "includeCompleted", "includeCanceled"):
+                                self._known_issue_ids = None
+                                needs_sync = True
+                            elif key == "sortMode":
                                 needs_sync = True
                 if self._state.get("issues") and "sortMode" in cmd:
                     self._state["issues"] = sort_issues(self._state["issues"], sort_mode=str(self.config["sortMode"]))

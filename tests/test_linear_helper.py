@@ -550,6 +550,35 @@ class TestDaemonProtocol(unittest.TestCase):
             self.assertEqual(len(emitted[-1]["newIssues"]), 1)
             self.assertEqual(emitted[-1]["newIssues"][0]["identifier"], "ENG-2")
 
+            # Toggling includeBacklog resets _known_issue_ids so existing backlog tickets don't notify.
+            nodes.append({
+                "id": "iss-3",
+                "identifier": "ENG-3",
+                "title": "Old backlog ticket",
+                "url": "https://linear.app/acme/issue/ENG-3",
+                "branchName": "eng-3",
+                "priority": 4,
+                "priorityLabel": "Low",
+                "dueDate": "",
+                "updatedAt": "2026-12-01T10:00:00.000Z",
+                "createdAt": "2026-12-01T10:00:00.000Z",
+                "state": {"id": "st-back", "name": "Backlog", "type": "backlog", "color": "", "position": 1.0},
+                "team": {"id": "t1", "key": "ENG", "name": "Engineering"},
+                "project": None,
+                "cycle": None,
+                "labels": {"nodes": []},
+                "parent": None,
+            })
+            daemon.config["includeBacklog"] = False
+            with mock.patch.object(daemon, "sync_now"):
+                daemon.handle_command({"op": "config", "includeBacklog": True})
+            self.assertIsNone(daemon._known_issue_ids)
+            daemon.sync_now()
+            self.assertEqual(emitted[-1]["newIssues"], [])
+            # Missing Linear color stays empty so QML falls back to Theme tokens.
+            backlog_issue = [i for i in emitted[-1]["issues"] if i["id"] == "iss-3"][0]
+            self.assertEqual(backlog_issue["state"]["color"], "")
+
     def test_daemon_subprocess_stdio_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
             env = dict(os.environ)
