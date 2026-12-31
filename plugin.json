@@ -1,0 +1,26 @@
+{
+    "$schema": "https://github.com/duxlabs-dev/dux-shell/raw/refs/heads/master/quickshell/PLUGINS/plugin-schema.json",
+    "id": "linear",
+    "name": "Linear Tickets",
+    "description": "Sign in to Linear (API key or OAuth 2.0), show assigned ticket counts by status in DankBar, and triage tickets in an interactive popout.",
+    "version": "0.1.0",
+    "author": "wzygadlo",
+    "license": "MIT",
+    "icon": "checklist",
+    "type": "composite",
+    "capabilities": ["daemon", "dankbar-widget", "ipc"],
+    "components": {
+        "daemon": "./LinearDaemon.qml",
+        "widget": "./LinearWidget.qml"
+    },
+    "settings": "./LinearSettings.qml",
+    "startupCheck": "./StartupCheck.qml",
+    "requires_dms": ">=2.0.0",
+    "dependencies": ["python3"],
+    "permissions": [
+        "settings_read",
+        "settings_write",
+        "process",
+        "network"
+    ]
+}
